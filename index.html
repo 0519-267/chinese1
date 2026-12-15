@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>商品量词 自主练习</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui, sans-serif;}
+body{padding:16px;background:#f7f9fc;color:#222;line-height:1.6;}
+.container{max-width:720px;margin:0 auto;background:#fff;padding:20px;border-radius:12px;box-shadow:0 2px 10px #00000012;}
+h1{font-size:20px;margin-bottom:12px;color:#2c3e50;}
+.goal{background:#edf4ff;padding:12px;border-radius:8px;margin-bottom:16px;font-size:14px;}
+.progress{margin-bottom:16px;font-size:14px;color:#555;}
+.question{margin-bottom:20px;border-bottom:1px solid #eee;padding-bottom:16px;}
+.question:last-child{border-bottom:none;}
+.q-title{font-weight:bold;margin-bottom:10px;font-size:15px;}
+.option{padding:12px;border:1px solid #ddd;border-radius:8px;margin:8px 0;cursor:pointer;transition:0.2s;}
+.option:hover{background:#f0f7ff;}
+.option.selected{background:#dceeff;border-color:#4096ff;}
+.option.correct{background:#d7f9e3;border-color:#27ae60;}
+.option.wrong{background:#ffe9e9;border-color:#e74c3c;}
+.controls{margin:20px 0;display:flex;gap:10px;flex-wrap:wrap;}
+button{padding:10px 16px;border:none;border-radius:8px;background:#2980b9;color:#fff;font-size:15px;cursor:pointer;}
+button:disabled{background:#b0c4de;cursor:not-allowed;}
+.result-box{margin-top:16px;padding:14px;background:#f0fdf4;border-radius:8px;display:none;}
+.explain{margin-top:10px;padding:10px;background:#f8f9fa;border-radius:6px;font-size:14px;color:#444;}
+.warn{color:#c0392b;font-size:14px;margin:10px 0;}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>商品量词 自主练习</h1>
+<div class="goal">
+<strong>学习目标：</strong>能在相应情境中正确选用：盒、瓶、袋，区分盒装、瓶装、袋装。
+</div>
+<div class="progress">进度：<span id="progressText">0 / 5</span></div>
+<div id="quizWrap"></div>
+<div class="controls">
+<button id="submitBtn">交卷</button>
+<button id="redoAllBtn" style="display:none;">全部重做</button>
+<button id="redoWrongBtn" style="display:none;">只练错题</button>
+</div>
+<div id="resultBox" class="result-box"></div>
+</div>
+
+<script>
+const allQuestions = [
+  {
+    stem: "饼干放在纸盒里，我买了一____饼干。",
+    options: ["盒", "瓶", "袋"],
+    answerIndex: 0,
+    explain: "正确：盒。饼干放在纸盒里，用‘盒’。瓶一般装液体；袋不符合题干‘纸盒’的条件。"
+  },
+  {
+    stem: "矿泉水装在塑料瓶子里，他买了一____矿泉水。",
+    options: ["瓶", "盒", "袋"],
+    answerIndex: 0,
+    explain: "正确：瓶。矿泉水装在瓶子里，用‘瓶’。盒多指纸盒包装；袋一般是软包装袋。"
+  },
+  {
+    stem: "薯片是软的包装袋，我买了一____薯片。",
+    options: ["袋", "瓶", "盒"],
+    answerIndex: 0,
+    explain: "正确：袋。薯片用软包装袋，用‘袋’。瓶用来装液体；盒一般指硬纸盒。"
+  },
+  {
+    stem: "果酱装在玻璃瓶子里，妈妈买了一____果酱。",
+    options: ["瓶", "袋", "盒"],
+    answerIndex: 0,
+    explain: "正确：瓶。果酱装在玻璃瓶，用‘瓶’。袋是软包装；盒多指纸盒。"
+  },
+  {
+    stem: "糖果装在软塑料袋里，妹妹买了一____糖果。",
+    options: ["袋", "盒", "瓶"],
+    answerIndex: 0,
+    explain: "正确：袋。糖果放在软塑料袋，用‘袋’。盒是硬纸盒；瓶是容器瓶子，不符合场景。"
+  }
+];
+
+let currentSet = [...allQuestions];
+let userAnswers = {};
+let submitted = false;
+
+function renderQuiz() {
+  const wrap = document.getElementById("quizWrap");
+  wrap.innerHTML = "";
+  currentSet.forEach((q, idx) => {
+    const div = document.createElement("div");
+    div.className = "question";
+    div.dataset.idx = idx;
+    div.innerHTML = `<div class="q-title">第${idx+1}题：${q.stem}</div>`;
+    q.options.forEach((opt, oIdx) => {
+      const optEl = document.createElement("div");
+      optEl.className = "option";
+      optEl.dataset.o = oIdx;
+      optEl.textContent = opt;
+      if (userAnswers[idx] === oIdx) optEl.classList.add("selected");
+      if (submitted) {
+        if (oIdx === q.answerIndex) optEl.classList.add("correct");
+        else if (userAnswers[idx] === oIdx) optEl.classList.add("wrong");
+      }
+      optEl.onclick = () => {
+        if (submitted) return;
+        userAnswers[idx] = oIdx;
+        renderQuiz();
+      };
+      div.appendChild(optEl);
+    });
+    if (submitted) {
+      const exp = document.createElement("div");
+      exp.className = "explain";
+      exp.textContent = q.explain;
+      div.appendChild(exp);
+    }
+    wrap.appendChild(div);
+  });
+  updateProgress();
+}
+
+function updateProgress() {
+  const answered = Object.keys(userAnswers).length;
+  document.getElementById("progressText").textContent = `${answered} / ${currentSet.length}`;
+}
+
+function submit() {
+  const missing = [];
+  currentSet.forEach((_, i) => {
+    if (userAnswers[i] === undefined) missing.push(i + 1);
+  });
+  if (missing.length > 0) {
+    alert(`还有题目没有作答：第 ${missing.join("、")} 题`);
+    return;
+  }
+  submitted = true;
+  let score = 0;
+  currentSet.forEach((q, i) => {
+    if (userAnswers[i] === q.answerIndex) score++;
+  });
+  renderQuiz();
+  const resultBox = document.getElementById("resultBox");
+  resultBox.style.display = "block";
+  resultBox.innerHTML = `得分：${score} / ${currentSet.length}`;
+  document.getElementById("redoAllBtn").style.display = "inline-block";
+  if (score < currentSet.length) {
+    document.getElementById("redoWrongBtn").style.display = "inline-block";
+  } else {
+    document.getElementById("redoWrongBtn").style.display = "none";
+  }
+  document.getElementById("submitBtn").disabled = true;
+}
+
+function redoAll() {
+  currentSet = [...allQuestions];
+  userAnswers = {};
+  submitted = false;
+  document.getElementById("resultBox").style.display = "none";
+  document.getElementById("redoAllBtn").style.display = "none";
+  document.getElementById("redoWrongBtn").style.display = "none";
+  document.getElementById("submitBtn").disabled = false;
+  renderQuiz();
+}
+
+function redoWrong() {
+  const wrongList = [];
+  currentSet.forEach((q, i) => {
+    if (userAnswers[i] !== q.answerIndex) wrongList.push(q);
+  });
+  currentSet = wrongList;
+  userAnswers = {};
+  submitted = false;
+  document.getElementById("resultBox").style.display = "none";
+  document.getElementById("redoAllBtn").style.display = "none";
+  document.getElementById("redoWrongBtn").style.display = "none";
+  document.getElementById("submitBtn").disabled = false;
+  renderQuiz();
+}
+
+document.getElementById("submitBtn").onclick = submit;
+document.getElementById("redoAllBtn").onclick = redoAll;
+document.getElementById("redoWrongBtn").onclick = redoWrong;
+renderQuiz();
+</script>
+</body>
+</html>
